@@ -1,20 +1,33 @@
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Urls") ?? "DataSource=Urls.db";
+var before = builder.Services.Count;
 builder.Services.AddSqlite<UrlDb>(connectionString);
+// foreach (var d in builder.Services.Skip(before))
+//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
+
 builder.Services.AddOpenApi();
+// foreach (var d in builder.Services.Skip(before))
+//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
+
 builder.Services.AddProblemDetails();
+// foreach (var d in builder.Services.Skip(before))
+//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
+
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<UrlDb>(
         name: "Url db",
         tags: ["ready"]);
+foreach (var d in builder.Services.Skip(before))
+    Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
 
 var app = builder.Build();
-
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();   // catches unhandled exceptions
 app.UseStatusCodePages();   // fills empty 4xx/5xx bodies
 
@@ -23,6 +36,10 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+    app.MapGet("/boom", () =>
+    {
+        throw new Exception();
+    });
 }
 
 app.MapGet("/", () => {
