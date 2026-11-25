@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ShortenerApi.Tests/ShortenerApi.Tests.csproj" />
+  <Project Path="UrlShortener.csproj" />
+</Solution>

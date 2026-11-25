@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-class UrlDb : DbContext
+public class UrlDb : DbContext
 {
     public UrlDb(DbContextOptions<UrlDb> options)
         : base (options) { }

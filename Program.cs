@@ -26,7 +26,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/", () => {
-    throw new Exception("boom");
+    return "Hello, World";
 });
 
 
