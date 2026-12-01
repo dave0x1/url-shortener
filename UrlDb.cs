@@ -6,6 +6,7 @@ public class UrlDb : DbContext
         : base (options) { }
 
     public DbSet<Url> Urls => Set<Url>();
+    public DbSet<ClickEvent> ClickEvents => Set<ClickEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

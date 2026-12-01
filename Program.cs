@@ -86,7 +86,10 @@ app.MapGet("/{code}", async (string code, UrlDb db) =>
     var result = await db.Urls.SingleOrDefaultAsync(u => u.Code == code);
     if(result is not null)
     {
-        return result.Address is not null ? Results.Redirect(result.Address) : Results.NotFound();
+        ClickEvent clickEvent = new() {UrlId = result.Id, ClickedAt = DateTimeOffset.UtcNow};
+        db.ClickEvents.Add(clickEvent);
+        await db.SaveChangesAsync();
+        return Results.Redirect(result.Address);
     } else
     {
         return Results.NotFound();
@@ -95,6 +98,38 @@ app.MapGet("/{code}", async (string code, UrlDb db) =>
 
 app.MapGet("links", async (UrlDb db) =>
     await db.Urls.ToListAsync());
+
+
+
+
+// Naive version, renamed slightly
+app.MapGet("/links/stat", async (UrlDb db) =>
+{
+    var links = await db.Urls.ToListAsync();
+    var l = new UrlStat[links.Count];
+    foreach (var link in links)
+    {
+        int count = await db.ClickEvents
+                        .Where(o => o.UrlId == link.Id)
+                        .CountAsync();
+        UrlStat stats = new(link.Code, link.Address, count);
+        var i = links.IndexOf(link);
+        l[i] = stats;
+    }
+    return l;
+});
+
+// More efficient
+app.MapGet("/links/stats", async (UrlDb db) =>
+{
+    var result = await db.Urls
+                    .Select(u => new UrlStat(
+                        u.Code,
+                        u.Address,
+                        u.ClickEvents.Count()
+                    )).ToListAsync();
+    return result;
+});
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
@@ -109,3 +144,4 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 app.Run();
 
 record AddressReq {public required string Address {get; init;} }
+record UrlStat(string Code, string Address, int Clicks);
