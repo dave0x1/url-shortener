@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Diagnostics;
+using System.Threading.Channels;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,11 @@ builder.Services.AddHealthChecks()
         tags: ["ready"]);
 foreach (var d in builder.Services.Skip(before))
     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
+
+builder.Services.AddSingleton(Channel.CreateBounded<ClickEnqueued>(
+    new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.Wait }));
+
+builder.Services.AddHostedService<ClickWorker>();
 
 var app = builder.Build();
 app.UseMiddleware<RequestLoggingMiddleware>();
@@ -81,15 +87,15 @@ app.MapPost("/links", async (AddressReq add, UrlDb db) =>
     return Results.Created($"/{url.Code}", url);
 });
 
-app.MapGet("/{code}", async (string code, UrlDb db) =>
+app.MapGet("/{code}", async (string code, UrlDb db, Channel<ClickEnqueued> clicks, ILogger<Program> logger) =>
 {
     var result = await db.Urls.SingleOrDefaultAsync(u => u.Code == code);
     if(result is not null)
     {
-        ClickEvent clickEvent = new() {UrlId = result.Id, ClickedAt = DateTimeOffset.UtcNow};
-        db.ClickEvents.Add(clickEvent);
-        await db.SaveChangesAsync();
+        if (!clicks.Writer.TryWrite(new ClickEnqueued(result.Id, DateTimeOffset.UtcNow)))
+    logger.LogWarning("Click dropped for {UrlId}", result.Id);
         return Results.Redirect(result.Address);
+        
     } else
     {
         return Results.NotFound();
@@ -98,7 +104,6 @@ app.MapGet("/{code}", async (string code, UrlDb db) =>
 
 app.MapGet("links", async (UrlDb db) =>
     await db.Urls.ToListAsync());
-
 
 
 
@@ -139,6 +144,12 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
+});
+
+app.MapPost("/debug/poison", (Channel<ClickEnqueued> clicks) =>
+{
+    clicks.Writer.TryWrite(new ClickEnqueued(123_456, DateTimeOffset.UtcNow));
+    return Results.Accepted();
 });
 
 app.Run();
