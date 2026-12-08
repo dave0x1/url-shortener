@@ -16,7 +16,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.18.7" />
-    <Compile Remove="tests/ShortenerApi.Tests/**" />
   </ItemGroup>
 
 </Project>
