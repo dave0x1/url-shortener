@@ -20,6 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\UrlShortener.csproj" />
+    <ProjectReference Include="..\..\UrlShortener.csproj" />
   </ItemGroup>
 </Project>
