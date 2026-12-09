@@ -18,9 +18,6 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<UrlDb>(
         name: "Url db",
         tags: ["ready"]);
-foreach (var d in builder.Services.Skip(before))
-    Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
-
 builder.Services.AddSingleton(Channel.CreateBounded<ClickEnqueued>(
     new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.Wait }));
 

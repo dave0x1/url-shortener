@@ -1,0 +1,10 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - url_db:/data
+
+volumes:
+  url_db:
