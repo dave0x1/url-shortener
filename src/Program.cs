@@ -6,20 +6,14 @@ using System.Threading.Channels;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Urls") ?? "DataSource=Urls.db";
+var connectionString = builder.Configuration.GetConnectionString("Urls") 
+    ?? throw new InvalidOperationException("ConnectionStrings:Urls is not configured.");
+
 var before = builder.Services.Count;
-builder.Services.AddSqlite<UrlDb>(connectionString);
-// foreach (var d in builder.Services.Skip(before))
-//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
 
 builder.Services.AddOpenApi();
-// foreach (var d in builder.Services.Skip(before))
-//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
 
 builder.Services.AddProblemDetails();
-// foreach (var d in builder.Services.Skip(before))
-//     Console.WriteLine($"{d.Lifetime,-10} {d.ServiceType}");
-
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<UrlDb>(
         name: "Url db",
@@ -32,11 +26,30 @@ builder.Services.AddSingleton(Channel.CreateBounded<ClickEnqueued>(
 
 builder.Services.AddHostedService<ClickWorker>();
 
+builder.Services.AddDbContext<UrlDb>(options =>
+    options.UseSqlite(connectionString));
+
 var app = builder.Build();
+
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();   // catches unhandled exceptions
 app.UseStatusCodePages();   // fills empty 4xx/5xx bodies
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<UrlDb>();
+        context.Database.Migrate(); // Creates DB and applies all migrations
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while migrating the database.");
+        throw;
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
