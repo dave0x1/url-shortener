@@ -109,7 +109,7 @@ public class ShortenerTests : IClassFixture<ShortenerFactory>
         var body = await response.Content.ReadAsStringAsync();
         _output.WriteLine(body);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.NotEqual(new Uri(original), response.Headers.Location);
+        Assert.Equal(new Uri(original), response.Headers.Location);
     }
     public record ItemResponse(int Id, string Address, string Code);
 }
