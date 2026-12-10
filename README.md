@@ -16,7 +16,6 @@ Requires Docker with the Compose plugin.
 
 ```bash
 git clone https://github.com/dave0x1/url-shortener
-cd url-shortener
 docker compose up --build
 ```
 
